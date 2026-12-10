@@ -2119,7 +2119,24 @@ runs:
         fi
         
         IMG_SIZE=$(stat -c%s "$IMG")
-        
+
+        # Modulos propios (repo/modules/*): se compilan contra este kernel y se suben sueltos; nunca se instalan ni autocargan.
+        if compgen -G "$GITHUB_WORKSPACE/modules/*/Makefile" > /dev/null; then
+          echo "::group::Modulos propios"
+          MK=(make LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD="$COMMON_KERNEL_FOLDER/ld-wrapper" -j"$(nproc --all)" O="$OUT" KCFLAGS="$KCFLAGS" KCPPFLAGS="$KCPPFLAGS" CONFIG_FAKE_DISABLE="$CONFIG_FAKE_DISABLE")
+          # Module.symvers (CRCs de vmlinux) solo sale de "make modules"; el build normal hace solo Image
+          [ -f "$OUT/Module.symvers" ] || "${MK[@]}" modules > modules.log 2>&1 || { tail -n 30 modules.log; echo "::warning::make modules fallo"; }
+          mkdir -p "$ARTIFACTS_FOLDER/modules"
+          for d in "$GITHUB_WORKSPACE"/modules/*/; do
+            if "${MK[@]}" M="$d" modules 2>&1 | tail -n 30 && cp "$d"*.ko "$ARTIFACTS_FOLDER/modules/"; then
+              echo "OK $(basename "$d")"
+            else
+              echo "::warning::modulo $(basename "$d") no compilo"
+            fi
+          done
+          echo "::endgroup::"
+        fi
+
         echo "============================================"
         echo "✅ Build Completed Successfully"
         echo "============================================"
@@ -2479,6 +2496,15 @@ runs:
         path: ${{ env.ARTIFACTS_FOLDER }}/${{ env.ZIP_NAME }}
         archive: false
         compression-level: 0
+        retention-days: 90
+
+    - name: Upload Own Modules
+      if: success() && hashFiles('modules/*/Makefile') != ''
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.OP_MODEL }}_${{ env.KERNEL_FULL_VER }}_modules
+        path: ${{ env.ARTIFACTS_FOLDER }}/modules/*.ko
+        if-no-files-found: warn
         retention-days: 90
 
     - name: Upload ccache log
