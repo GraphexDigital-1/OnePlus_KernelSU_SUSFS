@@ -880,6 +880,10 @@ runs:
         }
         
         retry_clone "https://github.com/WildKernels/kernel_patches.git" "main" "1"
+        # Pinned to the last state that built (run 48472630627): later KSUN fix
+        # patches only fit a newer KernelSU-Next than the hash we pass.
+        git -C kernel_patches fetch --depth 1 origin 70c394f16d82b0f85a4f07617630d82dde6d203c
+        git -C kernel_patches checkout -q FETCH_HEAD
         
         if [ "${{ env.OP_SUSFS }}" = true ]; then
           echo "Using SUSFS branch/commit: $SUSFS_BRANCH"
