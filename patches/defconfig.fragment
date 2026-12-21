@@ -64,3 +64,10 @@ CONFIG_UBSAN_SANITIZE_ALL=y
 # CONFIG_OPLUS_FEATURE_PERFORMANCE_MM is not set
 # CONFIG_OPLUS_FEATURE_PERFORMANCE_SCHED is not set
 # CONFIG_DYNAMIC_TUNING_SWAPPINESS is not set
+# Revision 2026-12-21: comprobaciones baratas que no cambian el KMI (solo
+# BUG_ON en linea o un chequeo en schedule(), sin campos nuevos en structs).
+# DEBUG_CREDENTIALS queda fuera: anade campos a struct cred y rompe los
+# modulos del vendor. FORTIFY_SOURCE depende de !CC_IS_CLANG en 5.10.
+CONFIG_SCHED_STACK_END_CHECK=y
+CONFIG_DEBUG_SG=y
+CONFIG_DEBUG_NOTIFIERS=y
