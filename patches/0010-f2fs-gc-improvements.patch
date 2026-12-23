@@ -54,16 +54,17 @@ diff -Naur a/fs/f2fs/gc.c b/fs/f2fs/gc.c
  #include <linux/sched/signal.h>
  
  #include "f2fs.h"
-@@ -174,6 +175,9 @@
+@@ -165,7 +166,10 @@
+ 	if (IS_ERR(gc_th->f2fs_gc_task)) {
  		err = PTR_ERR(gc_th->f2fs_gc_task);
- 		kfree(gc_th);
- 		sbi->gc_thread = NULL;
+ 		gc_th->f2fs_gc_task = NULL;
 +	} else {
 +		set_task_ioprio(gc_th->f2fs_gc_task,
 +				IOPRIO_PRIO_VALUE(IOPRIO_CLASS_IDLE, 0));
  	}
- out:
  	return err;
+ }
+ 
 diff -Naur a/fs/f2fs/segment.c b/fs/f2fs/segment.c
 --- a/fs/f2fs/segment.c	2026-11-15 17:17:50.088027815 +0000
 +++ b/fs/f2fs/segment.c	2026-11-15 22:37:27.704119052 +0000
